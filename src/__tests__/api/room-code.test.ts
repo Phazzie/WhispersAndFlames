@@ -88,6 +88,25 @@ const makeParticipantGame = (userId: string): GameState => ({
   roomCode: 'ROOM01',
 });
 
+/** Two-player game fixture with a single round of answers for projection tests. */
+function makeProjectionGame(
+  viewerId: string,
+  partnerId: string,
+  answers: Record<string, string>
+): GameState {
+  return {
+    ...makeParticipantGame(viewerId),
+    playerIds: [viewerId, partnerId],
+    players: [
+      { id: viewerId, name: 'Alice', email: '', isReady: false, selectedCategories: [] },
+      { id: partnerId, name: 'Bob', email: '', isReady: false, selectedCategories: [] },
+    ],
+    step: 'game',
+    currentQuestion: 'Secret question',
+    gameRounds: [{ question: 'Secret question', answers }],
+  };
+}
+
 describe('GET /api/game/[roomCode]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -112,24 +131,11 @@ describe('GET /api/game/[roomCode]', () => {
     const partnerId = 'partner-sealed';
     // Partner answered first; viewer has not. Projection must strip partner text
     // while still exposing that they submitted.
-    mockGamesGet.mockResolvedValue({
-      ...makeParticipantGame(viewerId),
-      playerIds: [viewerId, partnerId],
-      players: [
-        { id: viewerId, name: 'Alice', email: '', isReady: false, selectedCategories: [] },
-        { id: partnerId, name: 'Bob', email: '', isReady: false, selectedCategories: [] },
-      ],
-      step: 'game',
-      currentQuestion: 'Secret question',
-      gameRounds: [
-        {
-          question: 'Secret question',
-          answers: {
-            [partnerId]: 'partner secret text that must not leak',
-          },
-        },
-      ],
-    });
+    mockGamesGet.mockResolvedValue(
+      makeProjectionGame(viewerId, partnerId, {
+        [partnerId]: 'partner secret text that must not leak',
+      })
+    );
 
     const response = await callRoute('ROOM01', viewerId);
     const body = await response.json();
@@ -144,25 +150,12 @@ describe('GET /api/game/[roomCode]', () => {
   it('includes both answer texts once the round is complete', async () => {
     const viewerId = 'user-reveal';
     const partnerId = 'partner-reveal';
-    mockGamesGet.mockResolvedValue({
-      ...makeParticipantGame(viewerId),
-      playerIds: [viewerId, partnerId],
-      players: [
-        { id: viewerId, name: 'Alice', email: '', isReady: false, selectedCategories: [] },
-        { id: partnerId, name: 'Bob', email: '', isReady: false, selectedCategories: [] },
-      ],
-      step: 'game',
-      currentQuestion: 'Secret question',
-      gameRounds: [
-        {
-          question: 'Secret question',
-          answers: {
-            [viewerId]: 'alice reveal text',
-            [partnerId]: 'bob reveal text',
-          },
-        },
-      ],
-    });
+    mockGamesGet.mockResolvedValue(
+      makeProjectionGame(viewerId, partnerId, {
+        [viewerId]: 'alice reveal text',
+        [partnerId]: 'bob reveal text',
+      })
+    );
 
     const response = await callRoute('ROOM01', viewerId);
     const body = await response.json();
