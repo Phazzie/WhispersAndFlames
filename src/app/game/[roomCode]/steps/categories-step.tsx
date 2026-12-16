@@ -160,11 +160,11 @@ export function CategoriesStep({ gameState, me, handlers }: StepProps) {
           on the tabs as they pick.
         </p>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <span className="font-typewriter text-[11px] uppercase tracking-[0.2em] text-card-foreground/70">
+        <fieldset className="mt-5 flex flex-wrap items-center gap-2 border-0 p-0">
+          <legend className="float-left w-full font-typewriter text-[11px] uppercase tracking-[0.2em] text-card-foreground/70">
             Questions per file
-          </span>
-          <div className="flex gap-2" role="group" aria-label="Questions per shared file">
+          </legend>
+          <div className="flex gap-2">
             {QUESTIONS_PER_CATEGORY_OPTIONS.map((option) => {
               const selected = questionsPerCategory === option;
               return (
@@ -173,6 +173,7 @@ export function CategoriesStep({ gameState, me, handlers }: StepProps) {
                   type="button"
                   disabled={me.isReady}
                   aria-pressed={selected}
+                  aria-label={`${option} questions per shared file`}
                   onClick={() => void handleQuestionsPerCategoryChange(option)}
                   className={cn(
                     'min-w-[2.5rem] border-2 px-3 py-1 font-typewriter text-sm uppercase tracking-wider transition-colors',
@@ -187,7 +188,7 @@ export function CategoriesStep({ gameState, me, handlers }: StepProps) {
               );
             })}
           </div>
-        </div>
+        </fieldset>
 
         <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map((cat) => {

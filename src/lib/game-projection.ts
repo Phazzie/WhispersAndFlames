@@ -38,7 +38,7 @@ export function projectGameForViewer(game: GameState, viewerId: string): Project
     return {
       question: round.question,
       answers,
-      submittedPlayerIds: [...submittedPlayerIds].sort(),
+      submittedPlayerIds: [...submittedPlayerIds].sort((a, b) => a.localeCompare(b)),
     };
   });
 

@@ -10,14 +10,12 @@ import { z } from 'genkit';
 import { ai } from '@/ai/genkit';
 import { SCRIBE_IDENTITY } from '@/ai/personas';
 
-import { sanitizeInput, validateSpicyLevel, validateCategories } from './shared-utils';
-
-const TranscriptRoundSchema = z.object({
-  question: z.string().describe('The question asked in this round.'),
-  answers: z
-    .array(z.string())
-    .describe('All players answers to this question, one entry per player who answered.'),
-});
+import {
+  TranscriptRoundSchema,
+  sanitizeTranscriptRounds,
+  validateSpicyLevel,
+  validateCategories,
+} from './shared-utils';
 
 const AnalyzeAnswersInputSchema = z.object({
   rounds: z
@@ -42,27 +40,11 @@ const AnalyzeAnswersOutputSchema = z.object({
 
 export type AnalyzeAnswersOutput = z.infer<typeof AnalyzeAnswersOutputSchema>;
 
-function sanitizeRounds(rounds: AnalyzeAnswersInput['rounds']): AnalyzeAnswersInput['rounds'] {
-  if (!Array.isArray(rounds)) return [];
-
-  return rounds
-    .map((round) => ({
-      question: sanitizeInput(round.question ?? '', 500),
-      answers: (Array.isArray(round.answers) ? round.answers : [])
-        .filter((answer) => typeof answer === 'string' && answer.trim().length > 0)
-        .map((answer) => sanitizeInput(answer, 1000))
-        .filter((answer) => answer.length > 0)
-        .slice(0, 4),
-    }))
-    .filter((round) => round.question.length > 0 && round.answers.length > 0)
-    .slice(0, 20);
-}
-
 export async function analyzeAnswersAndGenerateSummary(
   input: AnalyzeAnswersInput
 ): Promise<AnalyzeAnswersOutput> {
   const sanitizedInput = {
-    rounds: sanitizeRounds(input.rounds),
+    rounds: sanitizeTranscriptRounds(input.rounds),
     categories: validateCategories(input.categories),
     spicyLevel: validateSpicyLevel(input.spicyLevel),
     playerCount: 2,

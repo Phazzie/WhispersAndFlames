@@ -18,7 +18,7 @@ export function gameRoundsToTranscript(rounds: GameRound[]): TranscriptRound[] {
     .map((round) => {
       const answersRecord = round.answers ?? {};
       const answers = Object.keys(answersRecord)
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .map((playerId) => answersRecord[playerId])
         .filter((answer): answer is string => typeof answer === 'string')
         .map((answer) => answer.trim())
