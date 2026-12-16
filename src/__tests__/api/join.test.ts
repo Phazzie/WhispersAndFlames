@@ -219,4 +219,24 @@ describe('POST /api/game/join', () => {
     expect(response.status).toBe(500);
     expect(body.error.code).toBe('INTERNAL_ERROR');
   });
+
+  it('returns 409 when the room already has two players', async () => {
+    const fullRoom: GameState = {
+      ...existingGame,
+      players: [
+        { id: 'host-user-id', name: 'Host', email: '', isReady: false, selectedCategories: [] },
+        { id: 'partner-id', name: 'Partner', email: '', isReady: false, selectedCategories: [] },
+      ],
+      playerIds: ['host-user-id', 'partner-id'],
+    };
+    mockGamesGet.mockResolvedValue(fullRoom);
+
+    const request = makeRequest({ roomCode: 'ROOM-01', playerName: 'Third' });
+    const response = await POST(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(body.error.code).toBe('ROOM_FULL');
+    expect(mockGamesUpdate).not.toHaveBeenCalled();
+  });
 });

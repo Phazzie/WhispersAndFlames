@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { calculateAchievements, getPlayerName, type Achievement } from '@/lib/achievements';
 import type { SummaryStepProps } from '@/lib/game-types';
+import { gameRoundsToTranscript } from '@/lib/session-transcript';
 import { cn } from '@/lib/utils';
 
 import { LoadingScreen } from '../loading-screen';
@@ -61,8 +62,7 @@ export function SummaryStep({ gameState, me: _me, handlers }: SummaryStepProps) 
     setIsLoadingNotes(true);
     try {
       const result = await generateTherapistNotesAction({
-        questions: gameState.gameRounds.map((r) => r.question),
-        answers: gameState.gameRounds.flatMap((r) => Object.values(r.answers)),
+        rounds: gameRoundsToTranscript(gameState.gameRounds),
         categories: gameState.commonCategories,
         spicyLevel: gameState.finalSpicyLevel,
         playerCount: gameState.players.length,

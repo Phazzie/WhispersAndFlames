@@ -105,6 +105,53 @@ test.describe('Online game, two devices', () => {
     await expect(bob.getByText(/Dr\. Ember \(e2e\)/)).toBeVisible();
   });
 
+  test('mid-round answers stay sealed until both submit; summary reaches the other via poll', async ({
+    browser,
+  }) => {
+    const alice = await signedInPage(browser, 'alice-poll');
+    const bob = await signedInPage(browser, 'bob-poll');
+
+    const roomCode = await createRoom(alice, 'Alice');
+    await joinRoomByTyping(bob, 'Bob', roomCode);
+    await clickTogether(alice, bob, "I'm Ready!");
+
+    await expectHeading(alice, 'Pull your files');
+    await alice.getByRole('button', { name: 'Hidden Attractions' }).click();
+    await bob.getByRole('button', { name: 'Hidden Attractions' }).click();
+    await clickTogether(alice, bob, 'Confirm Selections');
+
+    await Promise.all([
+      alice.getByRole('button', { name: 'Mild spice level' }).click(),
+      bob.getByRole('button', { name: 'Mild spice level' }).click(),
+    ]);
+
+    await expect(alice.getByText('Question 1 of 2').first()).toBeVisible();
+
+    // Alice answers first; Bob must not see her text until he also submits.
+    await alice.getByLabel('Your answer to the current question').fill('Alice sealed mid-round');
+    await alice.getByRole('button', { name: 'Submit your answer' }).click();
+    await expect(alice.getByText('Your statement is sealed')).toBeVisible();
+    await expect(alice.getByRole('button', { name: 'Waiting for other players' })).toBeDisabled();
+    await expect(bob.getByText('Alice sealed mid-round')).toHaveCount(0);
+
+    await bob.getByLabel('Your answer to the current question').fill('Bob sealed mid-round');
+    await bob.getByRole('button', { name: 'Submit your answer' }).click();
+    await expect(bob.getByText('Alice sealed mid-round')).toBeVisible();
+    await clickTogether(alice, bob, 'Proceed to next question');
+
+    await expect(alice.getByText('Question 2 of 2').first()).toBeVisible();
+    await alice.getByLabel('Your answer to the current question').fill('Alice poll last');
+    await bob.getByLabel('Your answer to the current question').fill('Bob poll last');
+    await clickTogether(alice, bob, 'Submit your answer');
+    await expect(alice.getByText('Bob poll last')).toBeVisible();
+
+    // Both mark ready so the session can close; whichever client finishes the
+    // Scribe call first persists the summary for the other via poll.
+    await clickTogether(alice, bob, 'View game summary');
+    await expect(alice.getByText(/E2E Scribe summary/)).toBeVisible();
+    await expect(bob.getByText(/E2E Scribe summary/)).toBeVisible({ timeout: 15000 });
+  });
+
   test('joining a room that does not exist shows an error, not a hang', async ({ browser }) => {
     const carol = await signedInPage(browser, 'carol');
     await carol.goto('/');

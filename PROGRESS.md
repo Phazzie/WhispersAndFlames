@@ -1,5 +1,39 @@
 # PROGRESS
 
+## Couples MVP finish (15 Dec 2026)
+
+**Objective:** Two partners play a session where Ember asks partner-specific questions, answers
+stay sealed until both have answered, and the debrief discusses only interests both people
+shared.
+
+### Couples MVP Definition of Done
+
+| Line                                                                      | Status                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nested transcript used for Ember report and Dr. Ember; no flatMap pairing | **Pass** — `session-transcript.ts` + Scribe/Dr. Ember `rounds` schemas                                                                                                                                                        |
+| Dr. Ember prompt includes omit-solo                                       | **Pass** — Find Common Ground / Ignore Solo Topics rails                                                                                                                                                                      |
+| Questions per category selectable 2–4; totals and progress match          | **Pass** — persisted `questionsPerCategory`, picker on categories step                                                                                                                                                        |
+| GET projection sealed until round complete (serialized test)              | **Pass** — `projectGameForViewer` + room-code API tests                                                                                                                                                                       |
+| Join rejects 3rd player; UI capacity is 2                                 | **Pass** — `MAX_PLAYERS=2`, lobby/layout `/2`                                                                                                                                                                                 |
+| Unit + e2e green in CI                                                    | **Pass locally** (318 unit, 7 e2e with `E2E_FAKE_SERVICES=1`); CI pending this PR                                                                                                                                             |
+| Typecheck and lint clean                                                  | **Pass locally** (tsc clean; lint warnings only, pre-existing)                                                                                                                                                                |
+| Nothing previously working on main regresses                              | Covered by existing create/join/ready/reveal/one-device e2e                                                                                                                                                                   |
+| Production `DATABASE_URL` (+ `CRON_SECRET`) confirmed                     | **Partial** — Vercel project `whispers-and-flames` has `DATABASE_URL`, Clerk keys, and `XAI_API_KEY` on production/preview/development. **`CRON_SECRET` is missing** (cleanup route will 403 until set). Owner should add it. |
+| Preview/prod two-device click-through with real Clerk                     | **Owner** — open this PR's preview and play once on two devices                                                                                                                                                               |
+| One real Exhibit paint (or documented placeholder cause)                  | **Owner** — paint once on preview with the live `XAI_API_KEY`                                                                                                                                                                 |
+| PROGRESS/README DoD updated to match this plan                            | **Pass** (this section + README Known Limitations)                                                                                                                                                                            |
+
+### Ops notes (implementer assist, 15 Dec 2026)
+
+- Confirmed present on Vercel: `DATABASE_URL`, `CLERK_SECRET_KEY`,
+  `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `XAI_API_KEY`.
+- Missing: `CRON_SECRET`. Nightly `/api/cron/cleanup` will refuse without it.
+- Click-through and Exhibit paint remain owner-only (real Clerk session + visual check).
+
+### Explicitly later
+
+- Sealed theme ballots; per-action endpoints; trios; CSP nonces
+
 ## Morning report (27 Nov 2026)
 
 **Whispers and Flames: done on its branch, with three lines of the definition of done not met

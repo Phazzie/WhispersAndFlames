@@ -3,7 +3,19 @@
  * Provides input validation and sanitization to prevent prompt injection
  */
 
+import { z } from 'zod';
+
 import { CATEGORY_NAMES } from '@/lib/constants';
+
+/** Nested Q→answers round used by Scribe and Dr. Ember. */
+export const TranscriptRoundSchema = z.object({
+  question: z.string().describe('The question asked in this round.'),
+  answers: z
+    .array(z.string())
+    .describe('All players answers to this question, one entry per player who answered.'),
+});
+
+export type TranscriptRoundInput = z.infer<typeof TranscriptRoundSchema>;
 
 /**
  * Sanitize user input to prevent prompt injection attacks
@@ -37,6 +49,27 @@ export function sanitizeInput(input: string, maxLength = 1000): string {
   }
 
   return sanitized;
+}
+
+/**
+ * Sanitize nested session rounds before they reach an AI prompt.
+ */
+export function sanitizeTranscriptRounds(
+  rounds: TranscriptRoundInput[] | undefined
+): TranscriptRoundInput[] {
+  if (!Array.isArray(rounds)) return [];
+
+  return rounds
+    .map((round) => ({
+      question: sanitizeInput(round.question ?? '', 500),
+      answers: (Array.isArray(round.answers) ? round.answers : [])
+        .filter((answer) => typeof answer === 'string' && answer.trim().length > 0)
+        .map((answer) => sanitizeInput(answer, 1000))
+        .filter((answer) => answer.length > 0)
+        .slice(0, 4),
+    }))
+    .filter((round) => round.question.length > 0 && round.answers.length > 0)
+    .slice(0, 20);
 }
 
 /**

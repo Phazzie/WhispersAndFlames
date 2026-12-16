@@ -126,6 +126,10 @@ BE OBSERVATIONAL, NOT PRESCRIPTIVE:
    Good: "Notable pattern of complementary dominance/submission preferences emerged."
    Bad: "You should try role-playing power dynamics."
 
+FIND COMMON GROUND ONLY:
+   Discuss interests both partners mentioned or hinted at. Ignore solo topics.
+   If only one person raised a desire, leave it out of the notes entirely.
+
 FIND THE DEFENSE MECHANISMS:
    Notice where people deflect, intellectualize, or use humor to avoid vulnerability.
    Example: "Patient A employed humor as a regulatory mechanism when discussing emotional intimacy."

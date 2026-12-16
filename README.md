@@ -215,17 +215,35 @@ src/
 - **Environment Validation**: Type-safe environment configuration
 - **Session-Based Auth**: HTTP-only cookies with 7-day expiration
 
+## ✅ Couples MVP Definition of Done
+
+Ship gate for the intended two-player game (Dec 2026):
+
+| Check                      | Done when                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| Nested AI transcript       | Scribe and Dr. Ember receive `{ question, answers[] }` rounds (no flatMap `@index` pairing)       |
+| Shared-interest debrief    | Ember report and Dr. Ember omit one-sided topics                                                  |
+| Session length             | Players pick 2–4 questions per shared category; progress totals match                             |
+| Sealed answers on the wire | GET strips partner answer text until the round is complete                                        |
+| Two-player rooms           | Join rejects a third player; lobby capacity shows `/2`                                            |
+| Quality                    | Unit + e2e green; typecheck and lint clean; create/join/ready/reveal/one-device still work        |
+| Ops                        | Production `DATABASE_URL` + `CRON_SECRET`; real two-device Clerk click-through; one Exhibit paint |
+
+See `PROGRESS.md` for the live status table on the current branch.
+
 ## ⚠️ Known Limitations
 
-What's still rough (Nov 2026):
+What's still rough (Dec 2026):
 
 - Real image generation (Exhibits) has only been tested against a fake. If the xAI image model
   name is wrong or the key lacks image access, players see a labelled placeholder painting.
-- Production must have `DATABASE_URL`. Without it, each serverless instance keeps its own
-  in-memory games, so a partner may get "Room not found".
+- Production must have `DATABASE_URL` (and `CRON_SECRET` for nightly cleanup). Without
+  `DATABASE_URL`, each serverless instance keeps its own in-memory games, so a partner may get
+  "Room not found".
 - The production Content-Security-Policy now allows inline scripts (Next.js needs them on
   prerendered pages). Moving to per-request nonces would be stricter.
 - Category descriptions are short and generic compared with the rest of the copy.
+- Consent-gated theme ballots, per-action endpoints, and trio rooms are intentionally later.
 
 - **Storage**: Data resets on restart when using in-memory storage
 - **Database Troubleshooting**: If experiencing database issues, set `DISABLE_DATABASE=true` to temporarily use in-memory storage

@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { QUESTIONS_PER_CATEGORY } from '@/lib/constants';
 import type { GameStepProps } from '@/lib/game-types';
 import { applyChaosMode } from '@/lib/game-utils';
+import { gameRoundsToTranscript } from '@/lib/session-transcript';
 import { cn } from '@/lib/utils';
 
 import { LoadingScreen } from '../loading-screen';
@@ -33,8 +34,12 @@ export function GamePlayStep({ gameState, me, handlers }: GameStepProps) {
 
   const currentRound = gameRounds.find((r) => r.question === currentQuestion);
   const myAnswer = currentRound?.answers[me.id];
-  const allPlayersAnswered =
-    currentRound && Object.keys(currentRound.answers).length === players.length;
+  const submittedCount =
+    currentRound?.submittedPlayerIds?.length ??
+    (currentRound ? Object.keys(currentRound.answers).length : 0);
+  const allPlayersAnswered = !!currentRound && submittedCount >= players.length;
+  const hasPlayerSubmitted = (playerId: string) =>
+    currentRound?.submittedPlayerIds?.includes(playerId) ?? !!currentRound?.answers[playerId];
 
   const handleSubmitAnswer = useCallback(async () => {
     if (!currentAnswer.trim()) {
@@ -112,10 +117,7 @@ export function GamePlayStep({ gameState, me, handlers }: GameStepProps) {
 
           try {
             const summaryResult = await analyzeAndSummarizeAction({
-              questions: saved.gameRounds.map((r) => r.question),
-              answers: saved.gameRounds
-                .flatMap((r) => Object.values(r.answers))
-                .filter((a) => typeof a === 'string' && a.trim().length > 0),
+              rounds: gameRoundsToTranscript(saved.gameRounds),
               categories: gameState.commonCategories,
               spicyLevel: gameState.finalSpicyLevel,
               playerCount: gameState.players.length,
@@ -147,7 +149,8 @@ export function GamePlayStep({ gameState, me, handlers }: GameStepProps) {
           // --- NEXT QUESTION ---
           try {
             const nextQuestionIndex = gameState.currentQuestionIndex + 1;
-            const categoryIndex = Math.floor((nextQuestionIndex - 1) / QUESTIONS_PER_CATEGORY);
+            const questionsPerCategory = gameState.questionsPerCategory ?? QUESTIONS_PER_CATEGORY;
+            const categoryIndex = Math.floor((nextQuestionIndex - 1) / questionsPerCategory);
 
             // Apply chaos mode if enabled
             const chaosResult = applyChaosMode(gameState.finalSpicyLevel, gameState.chaosMode);
@@ -202,6 +205,7 @@ export function GamePlayStep({ gameState, me, handlers }: GameStepProps) {
     gameState.commonCategories,
     gameState.finalSpicyLevel,
     gameState.chaosMode,
+    gameState.questionsPerCategory,
     me.id,
     updateGameState,
     analyzeAndSummarizeAction,
@@ -358,7 +362,7 @@ export function GamePlayStep({ gameState, me, handlers }: GameStepProps) {
           {players
             .filter((p) => p.id !== me.id)
             .map((p) => {
-              const answered = !!currentRound?.answers[p.id];
+              const answered = hasPlayerSubmitted(p.id);
               return (
                 <li key={p.id} className="flex items-center justify-between gap-3">
                   <span className="font-typewriter text-xs uppercase tracking-wider">

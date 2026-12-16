@@ -88,6 +88,25 @@ const makeParticipantGame = (userId: string): GameState => ({
   roomCode: 'ROOM01',
 });
 
+/** Two-player game fixture with a single round of answers for projection tests. */
+function makeProjectionGame(
+  viewerId: string,
+  partnerId: string,
+  answers: Record<string, string>
+): GameState {
+  return {
+    ...makeParticipantGame(viewerId),
+    playerIds: [viewerId, partnerId],
+    players: [
+      { id: viewerId, name: 'Alice', email: '', isReady: false, selectedCategories: [] },
+      { id: partnerId, name: 'Bob', email: '', isReady: false, selectedCategories: [] },
+    ],
+    step: 'game',
+    currentQuestion: 'Secret question',
+    gameRounds: [{ question: 'Secret question', answers }],
+  };
+}
+
 describe('GET /api/game/[roomCode]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -105,6 +124,49 @@ describe('GET /api/game/[roomCode]', () => {
     expect(body).toHaveProperty('game');
     expect(body.game.roomCode).toBe('ROOM01');
     expect(mockGamesGet).toHaveBeenCalledWith('ROOM01');
+  });
+
+  it('omits partner answer text from the serialized GET body mid-round', async () => {
+    const viewerId = 'user-sealed';
+    const partnerId = 'partner-sealed';
+    // Partner answered first; viewer has not. Projection must strip partner text
+    // while still exposing that they submitted.
+    mockGamesGet.mockResolvedValue(
+      makeProjectionGame(viewerId, partnerId, {
+        [partnerId]: 'partner secret text that must not leak',
+      })
+    );
+
+    const response = await callRoute('ROOM01', viewerId);
+    const body = await response.json();
+    const serialized = JSON.stringify(body);
+
+    expect(response.status).toBe(200);
+    expect(body.game.gameRounds[0].answers).toEqual({});
+    expect(body.game.gameRounds[0].submittedPlayerIds).toEqual([partnerId]);
+    expect(serialized).not.toContain('partner secret text that must not leak');
+  });
+
+  it('includes both answer texts once the round is complete', async () => {
+    const viewerId = 'user-reveal';
+    const partnerId = 'partner-reveal';
+    mockGamesGet.mockResolvedValue(
+      makeProjectionGame(viewerId, partnerId, {
+        [viewerId]: 'alice reveal text',
+        [partnerId]: 'bob reveal text',
+      })
+    );
+
+    const response = await callRoute('ROOM01', viewerId);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.game.gameRounds[0].answers).toEqual({
+      [viewerId]: 'alice reveal text',
+      [partnerId]: 'bob reveal text',
+    });
+    // Full reveal omits the presence-only map; answers themselves are enough.
+    expect(body.game.gameRounds[0].submittedPlayerIds).toBeUndefined();
   });
 
   it('returns 404 when the room code does not exist', async () => {

@@ -10,18 +10,22 @@ import { z } from 'genkit';
 import { ai } from '@/ai/genkit';
 import { DR_EMBER_IDENTITY, DR_EMBER_CRAFT_RAILS } from '@/ai/personas';
 
-import { sanitizeArray, validateSpicyLevel, validateCategories } from './shared-utils';
+import {
+  TranscriptRoundSchema,
+  sanitizeTranscriptRounds,
+  validateSpicyLevel,
+  validateCategories,
+} from './shared-utils';
 
 const TherapistNotesInputSchema = z.object({
-  questions: z.array(z.string()).describe('The questions asked during the session.'),
-  answers: z
-    .array(z.string())
-    .describe('The answers provided by all players during the session, interleaved.'),
+  rounds: z
+    .array(TranscriptRoundSchema)
+    .describe('Session transcript: each question with every player answer attached.'),
   categories: z.array(z.string()).describe('The categories selected for the session.'),
   spicyLevel: z
     .string()
     .describe('The final spicy level chosen for the session (Mild, Medium, Hot, Extra-Hot).'),
-  playerCount: z.number().describe('The number of players in the session (2 or 3).'),
+  playerCount: z.number().describe('The number of players in the session (2).'),
 });
 
 export type TherapistNotesInput = z.infer<typeof TherapistNotesInputSchema>;
@@ -39,13 +43,11 @@ export type TherapistNotesOutput = z.infer<typeof TherapistNotesOutputSchema>;
 export async function generateTherapistNotes(
   input: TherapistNotesInput
 ): Promise<TherapistNotesOutput> {
-  // Validate and sanitize inputs to prevent prompt injection
   const sanitizedInput = {
-    questions: sanitizeArray(input.questions, 500),
-    answers: sanitizeArray(input.answers, 1000),
+    rounds: sanitizeTranscriptRounds(input.rounds),
     categories: validateCategories(input.categories),
     spicyLevel: validateSpicyLevel(input.spicyLevel),
-    playerCount: Math.max(2, Math.min(3, Math.floor(input.playerCount))), // Clamp to 2-3
+    playerCount: 2,
   };
 
   return therapistNotesFlow(sanitizedInput);
@@ -61,24 +63,30 @@ YOUR UNBREAKABLE RULES
 
 ${DR_EMBER_CRAFT_RAILS}
 
+1.  **Find Common Ground**: Your notes MUST focus on topics, desires, or feelings that were mentioned or hinted at by ALL {{playerCount}} players.
+2.  **Ignore Solo Topics**: If only one person mentioned an interest, it MUST NOT appear in the notes. Discuss only shared ground.
+3.  Stay observational and warm; do not prescribe unilateral desires as homework.
+
 Your Task:
-Analyze this session of "Whispers and Flames" and write your clinical notes. These should sound like real therapy notes but with personality—professional language used playfully, genuine insights delivered with a knowing smile.
+Analyze this session of "Whispers and Flames" and write your clinical notes. These should sound like real therapy notes but with personality—professional language used playfully, genuine insights delivered with a knowing smile. Only discuss interests both partners expressed or hinted at.
 
 Session Data:
 -   Spicy Level: {{spicyLevel}}
 -   Categories: {{#each categories}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
 -   Number of Players: {{playerCount}}
--   Session Transcript:
-    {{#each questions}}
-    - Q: "{{this}}"
-      - A: "{{lookup ../answers @index}}"
+-   Session Transcript (each question with every answer to that question):
+    {{#each rounds}}
+    - Q: "{{question}}"
+      {{#each answers}}
+      - A: "{{this}}"
+      {{/each}}
     {{/each}}
 
 Your Writing Style:
 - Use therapy jargon playfully ("Patient exhibits heightened receptivity to...", "Notable patterns of attachment emerged...")
-- Be observational and insightful, not prescriptive
+- Be observational and insightful, not prescriptive about one-sided interests
 - Maintain a warm, slightly cheeky tone—like a therapist who genuinely enjoys their work
-- Identify patterns, defenses, breakthroughs, and areas of vulnerability
+- Identify patterns, defenses, breakthroughs, and areas of shared vulnerability
 - 3-4 well-structured paragraphs
 
 Required Format:
@@ -86,13 +94,13 @@ Required Format:
 **Session Overview:** [1-2 sentences summarizing the session tone and context]
 
 **Key Observations:**
-- [Bullet point about emotional dynamics]
-- [Bullet point about communication patterns]
-- [Bullet point about areas of resonance or tension]
+- [Bullet point about emotional dynamics present for both]
+- [Bullet point about communication patterns both showed]
+- [Bullet point about areas of mutual resonance]
 
-**Clinical Impression:** [A paragraph analyzing the deeper patterns, using professional language playfully. What defense mechanisms appeared? What attachment styles showed up? What moments of genuine vulnerability occurred?]
+**Clinical Impression:** [A paragraph analyzing the deeper shared patterns, using professional language playfully. What defense mechanisms appeared on both sides? What attachment styles showed up together? What moments of genuine mutual vulnerability occurred?]
 
-**Recommendations:** [Playful, concrete suggestions for continued exploration. Frame as clinical recommendations but keep them warm and actionable.]
+**Recommendations:** [Playful, concrete suggestions for continued exploration of shared interests only. Frame as clinical recommendations but keep them warm and actionable.]
 
 Now, generate Dr. Ember's session notes based on the provided data.
 `,
