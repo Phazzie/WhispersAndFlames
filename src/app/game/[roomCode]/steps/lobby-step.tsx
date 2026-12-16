@@ -7,6 +7,7 @@ import { FieldLabel, Sheet, Stamp } from '@/components/dossier';
 import { QRCodeShare } from '@/components/qr-code-share';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MAX_PLAYERS } from '@/lib/constants';
 import type { StepProps, Player } from '@/lib/game-types';
 
 const PlayerDisplay = ({
@@ -44,7 +45,7 @@ const EmptyPlayerSlot = ({ index }: { index: number }) => (
       Agent {index + 1}
     </span>
     <span className="font-typewriter text-xs uppercase tracking-wider text-card-foreground/40">
-      Open seat (optional, up to 3 players)
+      Open seat for your partner
     </span>
   </li>
 );
@@ -99,7 +100,7 @@ export function LobbyStep({ gameState, me, handlers }: StepProps) {
   };
 
   const allPlayers: (Player | null)[] = [...players];
-  while (allPlayers.length < 3) {
+  while (allPlayers.length < MAX_PLAYERS) {
     allPlayers.push(null);
   }
 
@@ -114,8 +115,7 @@ export function LobbyStep({ gameState, me, handlers }: StepProps) {
       <Sheet form="Form WF-2 · Briefing" file={`Op. ${roomCode}`} clip>
         <h2 className="font-typewriter text-2xl sm:text-3xl">Your private room</h2>
         <p className="mt-2 text-sm text-card-foreground/75">
-          Two or three agents. Everyone signs in, everyone says they&apos;re in, then Ember opens
-          the file.
+          Two agents. Everyone signs in, everyone says they&apos;re in, then Ember opens the file.
         </p>
 
         <div className="mt-5 flex items-center justify-between gap-2 border-2 border-card-foreground/70 px-3 py-2">

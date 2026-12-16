@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
 import { RATE_LIMIT_GAME_GET, RATE_LIMIT_WINDOW_MS } from '@/lib/api-constants';
+import { projectGameForViewer } from '@/lib/game-projection';
 import { normalizeRoomCode } from '@/lib/game-utils';
 import { storage } from '@/lib/storage-adapter';
 import { logger } from '@/lib/utils/logger';
@@ -77,7 +78,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ room
       );
     }
 
-    return NextResponse.json({ game }, { status: 200 });
+    const projected = projectGameForViewer(game, userId);
+    return NextResponse.json({ game: projected }, { status: 200 });
   } catch (error) {
     logger.error('Failed to fetch game', {
       error: error instanceof Error ? error.message : String(error),

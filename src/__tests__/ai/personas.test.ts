@@ -57,6 +57,11 @@ describe('AI personas', () => {
       expect(EMBER_CRAFT_RAILS).toContain('garbage');
       expect(EMBER_CRAFT_RAILS).toContain('gold');
     });
+
+    it('tells Dr. Ember to omit solo interests', () => {
+      expect(DR_EMBER_CRAFT_RAILS).toContain('FIND COMMON GROUND ONLY');
+      expect(DR_EMBER_CRAFT_RAILS).toContain('Ignore solo topics');
+    });
   });
 
   describe('question patterns', () => {

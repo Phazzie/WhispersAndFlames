@@ -102,4 +102,13 @@ export const SPICY_LEVELS: SpicyLevel[] = [
   },
 ];
 
+/** Default questions asked per shared category when partners do not pick otherwise. */
 export const QUESTIONS_PER_CATEGORY = 2;
+
+/** Allowed session lengths per shared category (player-facing control). */
+export const QUESTIONS_PER_CATEGORY_OPTIONS = [2, 3, 4] as const;
+
+export type QuestionsPerCategory = (typeof QUESTIONS_PER_CATEGORY_OPTIONS)[number];
+
+/** Couples MVP: rooms are two agents only. */
+export const MAX_PLAYERS = 2;

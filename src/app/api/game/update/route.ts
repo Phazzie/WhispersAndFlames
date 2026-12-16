@@ -55,6 +55,7 @@ const updateGameSchema = z.object({
       currentQuestion: z.string().optional(),
       currentQuestionIndex: z.number().int().min(0).optional(),
       totalQuestions: z.number().int().min(0).optional(),
+      questionsPerCategory: z.number().int().min(2).max(4).optional(),
       summary: z.string().optional(),
       visualMemories: z.array(visualMemorySchema).optional(),
       imageGenerationCount: z.number().int().min(0).optional(),

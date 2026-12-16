@@ -17,7 +17,12 @@ export type Player = {
   selectedCategories: string[];
   selectedSpicyLevel?: SpicyLevel['name'];
 };
-export type GameRound = { question: string; answers: Record<string, string> };
+export type GameRound = {
+  question: string;
+  answers: Record<string, string>;
+  /** Projection-only: who has submitted when partner answer text is withheld. */
+  submittedPlayerIds?: string[];
+};
 export type GameMode = 'online' | 'local'; // online = multi-device, local = single-device
 
 export type GameState = {
@@ -34,6 +39,8 @@ export type GameState = {
   currentQuestion: string;
   currentQuestionIndex: number;
   totalQuestions: number;
+  /** Questions asked per shared category for this session (2–4). Locked when categories advance. */
+  questionsPerCategory?: number;
   summary: string;
   visualMemories?: Array<{
     imageUrl: string;

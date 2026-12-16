@@ -5,9 +5,24 @@ import { useRef, useState } from 'react';
 
 import { Sheet, Stamp } from '@/components/dossier';
 import { Button } from '@/components/ui/button';
-import { CATEGORIES, QUESTIONS_PER_CATEGORY } from '@/lib/constants';
+import {
+  CATEGORIES,
+  QUESTIONS_PER_CATEGORY,
+  QUESTIONS_PER_CATEGORY_OPTIONS,
+  type QuestionsPerCategory,
+} from '@/lib/constants';
 import type { StepProps } from '@/lib/game-types';
 import { cn } from '@/lib/utils';
+
+function resolveQuestionsPerCategory(value: number | undefined): QuestionsPerCategory {
+  if (
+    value !== undefined &&
+    (QUESTIONS_PER_CATEGORY_OPTIONS as readonly number[]).includes(value)
+  ) {
+    return value as QuestionsPerCategory;
+  }
+  return QUESTIONS_PER_CATEGORY;
+}
 
 export function CategoriesStep({ gameState, me, handlers }: StepProps) {
   const { updateGameState, toast } = handlers;
@@ -19,6 +34,9 @@ export function CategoriesStep({ gameState, me, handlers }: StepProps) {
   const [myPicks, setMyPicks] = useState<string[]>(me.selectedCategories || []);
   const myPicksRef = useRef<string[]>(me.selectedCategories || []);
   const writeChain = useRef<Promise<unknown>>(Promise.resolve());
+  const [questionsPerCategory, setQuestionsPerCategory] = useState<QuestionsPerCategory>(
+    resolveQuestionsPerCategory(gameState.questionsPerCategory)
+  );
 
   const handleToggleCategory = async (categoryName: string) => {
     if (me.isReady) return;
@@ -36,6 +54,15 @@ export function CategoriesStep({ gameState, me, handlers }: StepProps) {
           p.id === me.id ? { ...p, selectedCategories: myPicksRef.current } : p
         ),
       })
+    );
+    await writeChain.current;
+  };
+
+  const handleQuestionsPerCategoryChange = async (value: QuestionsPerCategory) => {
+    if (me.isReady) return;
+    setQuestionsPerCategory(value);
+    writeChain.current = writeChain.current.then(() =>
+      updateGameState({ questionsPerCategory: value })
     );
     await writeChain.current;
   };
@@ -66,7 +93,10 @@ export function CategoriesStep({ gameState, me, handlers }: StepProps) {
     const updatedPlayers = gameState.players.map((p) =>
       p.id === me.id ? { ...p, isReady: true, selectedCategories: myPicksRef.current } : p
     );
-    const saved = await updateGameState({ players: updatedPlayers });
+    const saved = await updateGameState({
+      players: updatedPlayers,
+      questionsPerCategory,
+    });
     if (!saved || saved.step !== 'categories') return;
 
     // The game should only advance if ALL players are now ready. Use the
@@ -93,7 +123,8 @@ export function CategoriesStep({ gameState, me, handlers }: StepProps) {
         return;
       }
 
-      const totalQuestions = commonCategories.length * QUESTIONS_PER_CATEGORY;
+      const lockedQuestionsPerCategory = resolveQuestionsPerCategory(saved.questionsPerCategory);
+      const totalQuestions = commonCategories.length * lockedQuestionsPerCategory;
       const resetPlayers = serverPlayers.map((p) => ({
         ...p,
         isReady: false,
@@ -102,11 +133,16 @@ export function CategoriesStep({ gameState, me, handlers }: StepProps) {
       await updateGameState({
         commonCategories,
         totalQuestions,
+        questionsPerCategory: lockedQuestionsPerCategory,
         step: 'spicy',
         players: resetPlayers,
       });
     }
   };
+
+  const liveQuestionsPerCategory = resolveQuestionsPerCategory(
+    gameState.questionsPerCategory ?? questionsPerCategory
+  );
 
   const commonCount = CATEGORIES.filter(
     (cat) =>
@@ -120,9 +156,38 @@ export function CategoriesStep({ gameState, me, handlers }: StepProps) {
         <h2 className="font-typewriter text-2xl sm:text-3xl">Pull your files</h2>
         <p className="mt-2 max-w-2xl text-sm text-card-foreground/75">
           Pull the files you want opened. Ember only investigates the ones <em>every</em> agent
-          pulls, two questions per file. Your partner&apos;s initials show up on the tabs as they
-          pick.
+          pulls, {liveQuestionsPerCategory} questions per file. Your partner&apos;s initials show up
+          on the tabs as they pick.
         </p>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <span className="font-typewriter text-[11px] uppercase tracking-[0.2em] text-card-foreground/70">
+            Questions per file
+          </span>
+          <div className="flex gap-2" role="group" aria-label="Questions per shared file">
+            {QUESTIONS_PER_CATEGORY_OPTIONS.map((option) => {
+              const selected = questionsPerCategory === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  disabled={me.isReady}
+                  aria-pressed={selected}
+                  onClick={() => void handleQuestionsPerCategoryChange(option)}
+                  className={cn(
+                    'min-w-[2.5rem] border-2 px-3 py-1 font-typewriter text-sm uppercase tracking-wider transition-colors',
+                    selected
+                      ? 'border-card-foreground bg-card-foreground text-card'
+                      : 'border-card-foreground/40 bg-transparent hover:border-card-foreground',
+                    me.isReady && 'cursor-not-allowed opacity-70'
+                  )}
+                >
+                  {option}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map((cat) => {
@@ -196,7 +261,7 @@ export function CategoriesStep({ gameState, me, handlers }: StepProps) {
             {commonCount === 0
               ? 'No shared files yet'
               : `${commonCount} shared file${commonCount === 1 ? '' : 's'} · ${
-                  commonCount * QUESTIONS_PER_CATEGORY
+                  commonCount * liveQuestionsPerCategory
                 } questions`}
           </p>
           <Button

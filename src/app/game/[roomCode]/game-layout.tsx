@@ -7,6 +7,7 @@ import { type ReactNode } from 'react';
 
 import { Logo } from '@/components/icons/logo';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { MAX_PLAYERS } from '@/lib/constants';
 import type { GameState } from '@/lib/game-types';
 import { cn } from '@/lib/utils';
 
@@ -55,8 +56,8 @@ export function GameLayout({ children, gameState, error }: GameLayoutProps) {
           <div className="text-right font-typewriter text-[11px] uppercase leading-tight tracking-[0.2em] text-foreground/70">
             <span className="text-foreground">{pageLabel}</span>
             <br />
-            <span aria-label={`${players.length} of 3 seats filled`}>
-              Agents on file: {players.length}/3
+            <span aria-label={`${players.length} of ${MAX_PLAYERS} seats filled`}>
+              Agents on file: {players.length}/{MAX_PLAYERS}
             </span>
           </div>
         </div>

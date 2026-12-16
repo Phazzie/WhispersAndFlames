@@ -25,7 +25,9 @@ export function nextLocalPlayerIndex(state: GameState): number {
   const players = state.players;
   if (state.step === 'game') {
     const round = state.gameRounds.find((r) => r.question === state.currentQuestion);
-    const unanswered = players.findIndex((p) => !round?.answers[p.id]);
+    const unanswered = players.findIndex(
+      (p) => !(round?.submittedPlayerIds?.includes(p.id) ?? !!round?.answers[p.id])
+    );
     if (unanswered >= 0) return unanswered;
   }
   if (state.step === 'summary') return 0;

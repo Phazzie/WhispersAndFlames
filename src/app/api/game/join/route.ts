@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { MAX_REQUEST_SIZE, RATE_LIMIT_GAME_JOIN, RATE_LIMIT_WINDOW_MS } from '@/lib/api-constants';
+import { MAX_PLAYERS } from '@/lib/constants';
 import { isValidRoomCode, normalizeRoomCode } from '@/lib/game-utils';
 import type { Player } from '@/lib/game-types';
 import { PLAYER_NAME_MAX_LENGTH, sanitizePlayerName } from '@/lib/player-validation';
@@ -80,6 +81,24 @@ export async function POST(request: Request) {
     const existingPlayer = game.players.find((p: Player) => p.id === userId);
     if (existingPlayer) {
       return NextResponse.json({ game });
+    }
+
+    if (game.players.length >= MAX_PLAYERS) {
+      logger.info('Join failed: room full', {
+        roomCode,
+        userId,
+        playerCount: game.players.length,
+        maxPlayers: MAX_PLAYERS,
+      });
+      return NextResponse.json(
+        {
+          error: {
+            code: 'ROOM_FULL',
+            message: 'This room already has two agents. Couples sessions are capped at two.',
+          },
+        },
+        { status: 409 }
+      );
     }
 
     // Add player to game
